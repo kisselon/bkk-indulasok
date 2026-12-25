@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BKK Futár – Indulások</title>
+<style>
+  :root {
+    --bg: #0c0e12;
+    --card: #171a20;
+    --text: #f3f4f6;
+    --muted: #9aa3af;
+    --line: #2a2e36;
+    --head: #000000;
+    --accent: #facc15;
+    --first: #1e1c10;
+    --green: #22c55e;
+    --yellow: #facc15;
+    --red: #ef4444;
+    --orange: #fb923c;
+    --danger: #f87171;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    color-scheme: dark;
+  }
+
+  .topbar {
+    background: var(--head);
+    color: #fff;
+    padding: 18px 28px 0;
+    border-bottom: 4px solid var(--accent);
+  }
+
+  .topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .brand .ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #000;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    flex: none;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .brand small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 2px;
+  }
+
+  .right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex: none;
+  }
+
+  .clock {
+    font-size: 2.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  .refresh {
+    appearance: none;
+    border: 1px solid #3a3f49;
+    background: #14171c;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .refresh:hover,
+  .refresh:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent);
+    outline: none;
+  }
+
+  .refresh svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .refresh.spin svg {
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding: 12px 26px;
+    border-radius: 12px 12px 0 0;
+    background: #14171c;
+    color: var(--muted);
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .tab:hover,
+  .tab:focus-visible {
+    color: #fff;
+    outline: none;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #000;
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 12px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+
+  .grid.single {
+    grid-template-columns: minmax(0, 680px);
+    justify-content: center;
+  }
+
+  @media (max-width: 820px) {
+    .grid,
+    .grid.single { grid-template-columns: 1fr; }
+    .clock { font-size: 1.5rem; }
+    .brand h1 { font-size: 1.25rem; }
+    .tab { flex: 1 1 auto; padding: 12px 10px; font-size: 1rem; }
+    .topbar { padding: 14px 16px 0; }
+    .refresh { padding: 10px 12px; }
+    .refresh span { display: none; }
+    .right { gap: 10px; }
+  }
+
+  .panel {
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .panel-head {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .dir {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #000;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    font-weight: 700;
+    flex: none;
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  .panel-head p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-head > div:last-child {
+    min-width: 0;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row.first {
+    background: var(--first);
+  }
+
+  .badge {
+    font-size: 1.45rem;
+    font-weight: 800;
+    text-align: center;
+    padding: 9px 6px;
+    border-radius: 10px;
+    line-height: 1;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  }
+
+  .dest {
+    min-width: 0;
+  }
+
+  .dest b {
+    display: block;
+    font-size: 1.2rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dest span {
+    color: var(--muted);
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eta {
+    text-align: right;
+    line-height: 1.05;
+  }
+
+  .eta .n {
+    font-size: 2.2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eta .u {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-left: 3px;
+    font-weight: 500;
+  }
+
+  .eta .st {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .c-green { color: var(--green); }
+  .c-yellow { color: var(--yellow); }
+  .c-red { color: var(--red); }
+  .c-orange { color: var(--orange); }
+  .c-white { color: #fff; }
+
+  .now {
+    animation: softpulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes softpulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  details.sched {
+    border-top: 1px solid var(--line);
+  }
+
+  details.sched summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 20px;
+    font-weight: 600;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+  }
+
+  details.sched summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.sched summary:hover,
+  details.sched summary:focus-visible {
+    color: var(--accent);
+    outline: none;
+  }
+
+  details.sched summary::after {
+    content: "▾";
+    transition: transform 0.2s ease;
+  }
+
+  details.sched[open] summary::after {
+    transform: rotate(180deg);
+  }
+
+  .sched-body {
+    max-height: 420px;
+    overflow-y: auto;
+    padding: 4px 20px 16px;
+  }
+
+  .hr {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .hr:first-child {
+    border-top: none;
+  }
+
+  .hr > b {
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+    padding-top: 2px;
+    color: var(--accent);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+    font-size: 1rem;
+  }
+
+  .chip i {
+    font-style: normal;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .msg {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .err {
+    color: var(--danger);
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 8px 16px 28px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .refresh.spin svg,
+    .now {
+      animation: none;
+    }
+    details.sched summary::after {
+      transition: none;
+    }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topline">
+    <div class="brand">
+      <div class="ico" aria-hidden="true">🚌</div>
+      <div>
+        <h1 id="title">Galántai utca</h1>
+        <small id="status" role="status" aria-live="polite">Betöltés…</small>
+      </div>
+    </div>
+    <div class="right">
+      <div class="clock" id="clock" aria-label="Pontos idő">--:--:--</div>
+      <button class="refresh" id="refreshBtn" type="button" title="Frissítés" aria-label="Indulások frissítése">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 4v5h-5"/>
+        </svg>
+        <span>Frissítés</span>
+      </button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Megállók"></nav>
+</header>
+
+<main>
+  <div class="grid" id="grid">
+    <div class="msg" style="grid-column:1/-1">Betöltés…</div>
+  </div>
+</main>
+
+<footer>Adatok: BKK Futár · automatikus frissítés 20 másodpercenként</footer>
+
+<script>
+// ---------- Beállítások ----------
+const DEFAULT_API_KEY = "5e2850be-7402-460c-9859-dcaa8086a718";
+const API_KEY = localStorage.getItem("bkk_futar_api_key") || DEFAULT_API_KEY;
+const BASE = "https://futar.bkk.hu/api/query/v1/ws/otp/api/where/";
+const COUNT = 6;
+const REFRESH_MS = 20000;
+
+// Wake Lock és készenléti sötétítés kikapcsolva, hogy az oldal mindig látható maradjon.
+const ENABLE_WAKE_LOCK = false;
+const ENABLE_STANDBY = false;
+
+// SWAP: ha a fel/le felirat fordítva jelenne meg, állítsd true-ra.
+// onlyDir: "down" -> csak a lefelé irányt mutatja; "up" -> csak a felfelé irányt; null -> mindkettőt.
+// colorByEta: true esetén <=3p piros, 4-5p sárga, >5p zöld.
+const STATIONS = [
+  { key: "galantai", label: "Galántai utca", query: "Galántai utca", match: "galántai", prefix: "Galántai", exclude: ["CSF02424"], swap: false, colorByEta: true,  onlyDir: null },
+  { key: "szekacs",  label: "Székács utca",  query: "Székács utca",  match: "székács",  prefix: "Székács",  exclude: [],           swap: false, colorByEta: false, onlyDir: null },
+  { key: "marvany",  label: "Márvány utca",  query: "Márvány utca",  match: "márvány",  prefix: "Márvány",  exclude: [],           swap: false, colorByEta: false, onlyDir: "down" }
+];
+
+// A menetrendet kattintásra kérjük le; ha az API elutasítja a nagy kérést, kisebbet próbálunk.
+const SCHED_TRIES = [
+  { minutesAfter: 720, limit: 300 },
+  { minutesAfter: 480, limit: 150 },
+  { minutesAfter: 360, limit: 80 },
+  { minutesAfter: 240, limit: 40 }
+];
+
+const state = {
+  stops: {},
+  active: null,
+  open: new Set(),
+  sched: {},
+  schedCfg: 0,
+  refreshSeq: 0
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;"
+}[c]));
+
+async function api(endpoint, params = {}) {
+  const qs = new URLSearchParams({
+    key: API_KEY,
+    version: 4,
+    appVersion: "web",
+    includeReferences: "true",
+    ...params
+  });
+  const res = await fetch(`${BASE}${endpoint}.json?${qs}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  if (json.code && json.code !== 200) throw new Error(json.text || `API hiba ${json.code}`);
+  return json;
+}
+
+function dist(a, b) {
+  const R = 6371;
+  const rad = x => x * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+async function findStops(st, anchor) {
+  const json = await api("search", { query: st.query });
+  const data = json.data || {};
+  const refs = (data.references && data.references.stops) || {};
+  const list = data.list || (data.entry && data.entry.list) || [];
+  const found = new Map();
+
+  const add = (id, name, lat, lon) => {
+    if (!id || !/^BKK_/.test(id) || !name || !name.toLowerCase().includes(st.match)) return;
+    if (st.exclude.some(x => id.toUpperCase().includes(x))) return;
+    found.set(id, { id, name, lat, lon });
+  };
+
+  list.forEach(it => {
+    const id = it.id || it.stopId;
+    const r = refs[id] || {};
+    add(id, it.name || r.name, it.lat ?? r.lat, it.lon ?? r.lon);
+  });
+  Object.values(refs).forEach(s => add(s.id, s.name, s.lat, s.lon));
+
+  let arr = [...found.values()];
+  if (anchor && arr.every(s => s.lat != null && s.lon != null)) {
+    arr.sort((a, b) => dist(a, anchor) - dist(b, anchor));
+  } else {
+    arr.sort((a, b) => a.id.localeCompare(b.id));
+  }
+  return arr.slice(0, 2).sort((a, b) => a.id.localeCompare(b.id));
+}
+
+async function ensureStops(st) {
+  if (state.stops[st.key]) return state.stops[st.key];
+
+  let anchor = null;
+  if (st.key !== STATIONS[0].key) {
+    const base = await ensureStops(STATIONS[0]);
+    const withC = base.filter(s => s.lat != null && s.lon != null);
+    if (withC.length) {
+      anchor = {
+        lat: withC.reduce((acc, s) => acc + s.lat, 0) / withC.length,
+        lon: withC.reduce((acc, s) => acc + s.lon, 0) / withC.length
+      };
+    }
+  }
+
+  const stops = await findStops(st, anchor);
+  if (!stops.length) throw new Error(`Nem található megálló: ${st.label}`);
+  state.stops[st.key] = stops;
+  return stops;
+}
+
+function getStopDir(st, stop, i) {
+  const n = (stop.name || "").toLowerCase();
+  if (/\bfel\b|\(fel\)/.test(n)) return "up";
+  if (/\ble\b|\(le\)/.test(n)) return "down";
+  const idx = st.swap ? 1 - i : i;
+  return idx === 0 ? "up" : "down";
+}
+
+function getVisibleStops(st, stops) {
+  if (!st.onlyDir) {
+    return stops.map((stop, origIndex) => ({ stop, origIndex }));
+  }
+  const matched = stops
+    .map((stop, origIndex) => ({ stop, origIndex, dir: getStopDir(st, stop, origIndex) }))
+    .filter(item => item.dir === st.onlyDir);
+
+  if (matched.length) return matched;
+  if (!stops.length) return [];
+  const fallbackIndex = st.onlyDir === "down" ? stops.length - 1 : 0;
+  return [{ stop: stops[fallbackIndex], origIndex: fallbackIndex }];
+}
+
+function dirLabel(st, stop, i) {
+  const dir = getStopDir(st, stop, i);
+  return dir === "up"
+    ? { t: `${st.prefix} fel`, a: "▲" }
+    : { t: `${st.prefix} le`, a: "▼" };
+}
+
+const hhmm = ts => new Date(ts * 1000).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
+
+function parseTimes(json) {
+  const refs = (json.data && json.data.references) || {};
+  const now = Math.floor(Date.now() / 1000);
+  const stopTimes = (json.data && json.data.entry && json.data.entry.stopTimes) || [];
+
+  return stopTimes
+    .map(s => {
+      const trip = (refs.trips || {})[s.tripId] || {};
+      const route = (refs.routes || {})[trip.routeId] || {};
+      const sched = s.departureTime || s.arrivalTime;
+      const pred = s.predictedDepartureTime || s.predictedArrivalTime;
+      const when = pred || sched;
+      return {
+        line: route.shortName || "?",
+        color: route.color ? `#${route.color}` : "#555555",
+        text: route.textColor ? `#${route.textColor}` : "#ffffff",
+        dest: s.stopHeadsign || trip.tripHeadsign || "",
+        sched,
+        pred,
+        when,
+        mins: when ? Math.round((when - now) / 60) : null
+      };
+    })
+    .filter(r => r.when && r.mins >= 0)
+    .sort((a, b) => a.when - b.when);
+}
+
+async function fetchStop(stop) {
+  const json = await api("arrivals-and-departures-for-stop", {
+    stopId: stop.id,
+    minutesBefore: 0,
+    minutesAfter: 240,
+    limit: 40
+  });
+  return parseTimes(json).slice(0, COUNT);
+}
+
+function scheduleHtml(all) {
+  const rows = all.filter(r => r.sched).sort((a, b) => a.sched - b.sched);
+  if (!rows.length) return `<div class="msg">Nincs menetrendi adat.</div>`;
+
+  const byHour = new Map();
+  rows.forEach(r => {
+    const d = new Date(r.sched * 1000);
+    const h = String(d.getHours()).padStart(2, "0");
+    const key = `${d.toDateString()}|${h}`;
+    if (!byHour.has(key)) byHour.set(key, { h, items: [] });
+    byHour.get(key).items.push({ m: String(d.getMinutes()).padStart(2, "0"), r });
+  });
+
+  return [...byHour.values()]
+    .map(g => `
+      <div class="hr">
+        <b>${esc(g.h)}</b>
+        <div class="chips">
+          ${g.items.map(x => `
+            <span class="chip">
+              <i style="background:${esc(x.r.color)};color:${esc(x.r.text)}">${esc(x.r.line)}</i>${esc(x.m)}
+            </span>
+          `).join("")}
+        </div>
+      </div>
+    `)
+    .join("");
+}
+
+async function loadSchedule(stopId) {
+  const getBody = () => document.querySelector(`details.sched[data-stop="${CSS.escape(stopId)}"] .sched-body`);
+  const startIdx = state.schedCfg;
+
+  for (let i = startIdx; i < SCHED_TRIES.length; i++) {
+    try {
+      const json = await api("arrivals-and-departures-for-stop", {
+        stopId,
+        minutesBefore: 0,
+        ...SCHED_TRIES[i]
+      });
+      state.schedCfg = i;
+      state.sched[stopId] = scheduleHtml(parseTimes(json));
+      const body = getBody();
+      if (body) body.innerHTML = state.sched[stopId];
+      return;
+    } catch (_) {
+      // Kisebb ablakkal újrapróbáljuk
+    }
+  }
+
+  state.schedCfg = 0;
+  state.sched[stopId] = `<div class="msg err">A menetrend most nem érhető el.</div>`;
+  const body = getBody();
+  if (body) body.innerHTML = state.sched[stopId];
+}
+
+function getEtaColorClass(r, useEtaRule) {
+  if (useEtaRule) {
+    if (r.mins <= 3) return "c-red";
+    if (r.mins <= 5) return "c-yellow";
+    return "c-green";
+  }
+  const delay = r.pred && r.sched ? Math.round((r.pred - r.sched) / 60) : 0;
+  const live = Boolean(r.pred);
+  if (!live) return "c-white";
+  return delay >= 1 ? "c-orange" : "c-green";
+}
+
+function renderPanel(st, stop, i, rows) {
+  const d = dirLabel(st, stop, i);
+  const dests = [...new Set(rows.map(r => r.dest).filter(Boolean))].slice(0, 2).join(" · ");
+
+  const body = rows.length
+    ? rows.map((r, k) => {
+        const delay = r.pred && r.sched ? Math.round((r.pred - r.sched) / 60) : 0;
+        const live = Boolean(r.pred);
+        const cls = getEtaColorClass(r, Boolean(st.colorByEta));
+        const stTxt = !live ? "menetrend" : delay >= 1 ? `élő · +${delay} perc` : "élő · pontos";
+        const eta = r.mins <= 0
+          ? `<span class="n now ${cls}">most</span>`
+          : `<span class="n ${cls}">${r.mins}</span><span class="u">perc</span>`;
+
+        return `
+          <div class="row ${k === 0 ? "first" : ""}">
+            <div class="badge" style="background:${esc(r.color)};color:${esc(r.text)}">${esc(r.line)}</div>
+            <div class="dest">
+              <b>${esc(r.dest || "—")}</b>
+              <span>${esc(hhmm(r.when))}</span>
+            </div>
+            <div class="eta">
+              ${eta}
+              <span class="st ${live ? cls : ""}">${esc(stTxt)}</span>
+            </div>
+          </div>
+        `;
+      }).join("")
+    : `<div class="msg">Nincs közelgő indulás.</div>`;
+
+  const open = state.open.has(stop.id) ? "open" : "";
+  return `
+    <section class="panel">
+      <div class="panel-head">
+        <div class="dir" aria-hidden="true">${esc(d.a)}</div>
+        <div>
+          <h2>${esc(d.t)}</h2>
+          <p>${esc(dests || stop.name)}</p>
+        </div>
+      </div>
+      ${body}
+      <details class="sched" data-stop="${esc(stop.id)}" ${open}>
+        <summary>Menetrend</summary>
+        <div class="sched-body">${state.sched[stop.id] || '<div class="msg">Betöltés…</div>'}</div>
+      </details>
+    </section>
+  `;
+}
+
+async function refresh() {
+  const st = STATIONS.find(s => s.key === state.active);
+  if (!st) return;
+
+  const seq = ++state.refreshSeq;
+  const btn = $("refreshBtn");
+  btn.classList.add("spin");
+
+  try {
+    const stops = await ensureStops(st);
+    const visible = getVisibleStops(st, stops);
+    const results = await Promise.all(visible.map(item => fetchStop(item.stop)));
+    if (seq !== state.refreshSeq || st.key !== state.active) return;
+
+    const scrolls = {};
+    document.querySelectorAll("details.sched").forEach(d => {
+      const b = d.querySelector(".sched-body");
+      if (b) scrolls[d.dataset.stop] = b.scrollTop;
+    });
+
+    const grid = $("grid");
+    grid.classList.toggle("single", visible.length === 1);
+    grid.innerHTML = visible.map((item, idx) => renderPanel(st, item.stop, item.origIndex, results[idx])).join("");
+
+    document.querySelectorAll("details.sched").forEach(d => {
+      const b = d.querySelector(".sched-body");
+      if (b && scrolls[d.dataset.stop]) b.scrollTop = scrolls[d.dataset.stop];
+    });
+
+    $("status").textContent = `Frissítve: ${new Date().toLocaleTimeString("hu-HU")}`;
+  } catch (e) {
+    if (seq !== state.refreshSeq || st.key !== state.active) return;
+    const grid = $("grid");
+    grid.classList.remove("single");
+    grid.innerHTML = `<div class="msg err" style="grid-column:1/-1">Hiba: ${esc(e.message)}</div>`;
+    $("status").textContent = "Nem sikerült lekérni az adatokat";
+  } finally {
+    if (seq === state.refreshSeq) {
+      setTimeout(() => btn.classList.remove("spin"), 400);
+    }
+  }
+}
+
+function setActive(key, push = true) {
+  const st = STATIONS.find(s => s.key === key) || STATIONS[0];
+  state.active = st.key;
+  if (push) history.replaceState(null, "", `#${st.key}`);
+
+  document.title = `Indulások – ${st.label}`;
+  $("title").textContent = st.label;
+  $("status").textContent = "Betöltés…";
+
+  document.querySelectorAll(".tab").forEach(b => {
+    const active = b.dataset.key === st.key;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+
+  const grid = $("grid");
+  grid.classList.toggle("single", Boolean(st.onlyDir));
+  grid.innerHTML = `<div class="msg" style="grid-column:1/-1">Betöltés…</div>`;
+  refresh();
+}
+
+$("tabs").innerHTML = STATIONS.map(s =>
+  `<button class="tab" type="button" role="tab" aria-selected="false" data-key="${esc(s.key)}">${esc(s.label)}</button>`
+).join("");
+
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab");
+  if (b) setActive(b.dataset.key);
+});
+
+$("refreshBtn").addEventListener("click", refresh);
+
+$("grid").addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.matches || !d.matches("details.sched")) return;
+  if (d.open) {
+    state.open.add(d.dataset.stop);
+    loadSchedule(d.dataset.stop);
+  } else {
+    state.open.delete(d.dataset.stop);
+  }
+}, true);
+
+const updateClock = () => {
+  $("clock").textContent = new Date().toLocaleTimeString("hu-HU");
+};
+
+const initial = STATIONS.find(s => `#${s.key}` === location.hash) || STATIONS[0];
+setActive(initial.key, false);
+updateClock();
+setInterval(updateClock, 1000);
+setInterval(() => {
+  if (!document.hidden) refresh();
+}, REFRESH_MS);
+</script>
+</body>
+</html>
