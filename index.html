@@ -485,11 +485,12 @@ const ENABLE_STANDBY = false;
 // SWAP: ha a fel/le felirat fordítva jelenne meg, állítsd true-ra.
 // onlyDir: "down" -> csak a lefelé irányt mutatja; "up" -> csak a felfelé irányt; null -> mindkettőt.
 // swapMobile: true esetén mobil nézetben felcseréli a két blokk sorrendjét (a második kerül felülre).
+// excludeDownDest: a lefelé irányú blokkban kiszűri azokat a végállomásokat, amelyek tartalmazzák a megadott szavakat.
 // colorByEta: true esetén <=3p piros, 4-5p sárga, >5p zöld.
 const STATIONS = [
-  { key: "galantai", label: "Galántai utca", query: "Galántai utca", match: "galántai", prefix: "Galántai", exclude: ["CSF02424"], swap: false, colorByEta: true,  onlyDir: null,   swapMobile: true },
-  { key: "szekacs",  label: "Székács utca",  query: "Székács utca",  match: "székács",  prefix: "Székács",  exclude: [],           swap: false, colorByEta: false, onlyDir: null, swapMobile: false },
-  { key: "marvany",  label: "Márvány utca",  query: "Márvány utca",  match: "márvány",  prefix: "Márvány",  exclude: [],           swap: false, colorByEta: false, onlyDir: "down", swapMobile: false }
+  { key: "galantai", label: "Galántai utca", query: "Galántai utca", match: "galántai", prefix: "Galántai", exclude: ["CSF02424"], swap: false, colorByEta: true,  onlyDir: null, swapMobile: true,  excludeDownDest: [] },
+  { key: "szekacs",  label: "Székács utca",  query: "Székács utca",  match: "székács",  prefix: "Székács",  exclude: [],           swap: false, colorByEta: false, onlyDir: null, swapMobile: false, excludeDownDest: ["normafa"] },
+  { key: "marvany",  label: "Márvány utca",  query: "Márvány utca",  match: "márvány",  prefix: "Márvány",  exclude: [],           swap: false, colorByEta: false, onlyDir: "down", swapMobile: false, excludeDownDest: [] }
 ];
 
 // A menetrendet kattintásra kérjük le; ha az API elutasítja a nagy kérést, kisebbet próbálunk.
@@ -623,10 +624,13 @@ function dirLabel(st, stop, i) {
 
 const hhmm = ts => new Date(ts * 1000).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" });
 
-function parseTimes(json) {
+function parseTimes(json, st, dir) {
   const refs = (json.data && json.data.references) || {};
   const now = Math.floor(Date.now() / 1000);
   const stopTimes = (json.data && json.data.entry && json.data.entry.stopTimes) || [];
+  const blockedDests = dir === "down" && st && Array.isArray(st.excludeDownDest)
+    ? st.excludeDownDest.map(x => x.toLowerCase())
+    : [];
 
   return stopTimes
     .map(s => {
@@ -646,18 +650,24 @@ function parseTimes(json) {
         mins: when ? Math.round((when - now) / 60) : null
       };
     })
-    .filter(r => r.when && r.mins >= 0)
+    .filter(r => {
+      if (!r.when || r.mins < 0) return false;
+      if (blockedDests.length && blockedDests.some(w => (r.dest || "").toLowerCase().includes(w))) {
+        return false;
+      }
+      return true;
+    })
     .sort((a, b) => a.when - b.when);
 }
 
-async function fetchStop(stop) {
+async function fetchStop(stop, st, dir) {
   const json = await api("arrivals-and-departures-for-stop", {
     stopId: stop.id,
     minutesBefore: 0,
     minutesAfter: 240,
     limit: 40
   });
-  return parseTimes(json).slice(0, COUNT);
+  return parseTimes(json, st, dir).slice(0, COUNT);
 }
 
 function scheduleHtml(all) {
@@ -689,7 +699,7 @@ function scheduleHtml(all) {
     .join("");
 }
 
-async function loadSchedule(stopId) {
+async function loadSchedule(stopId, st, dir) {
   const getBody = () => document.querySelector(`details.sched[data-stop="${CSS.escape(stopId)}"] .sched-body`);
   const startIdx = state.schedCfg;
 
@@ -701,7 +711,7 @@ async function loadSchedule(stopId) {
         ...SCHED_TRIES[i]
       });
       state.schedCfg = i;
-      state.sched[stopId] = scheduleHtml(parseTimes(json));
+      state.sched[stopId] = scheduleHtml(parseTimes(json, st, dir));
       const body = getBody();
       if (body) body.innerHTML = state.sched[stopId];
       return;
@@ -760,7 +770,7 @@ function renderPanel(st, stop, i, rows) {
 
   const open = state.open.has(stop.id) ? "open" : "";
   return `
-    <section class="panel">
+    <section class="panel" data-stop-id="${esc(stop.id)}" data-dir="${esc(getStopDir(st, stop, i))}">
       <div class="panel-head">
         <div class="dir" aria-hidden="true">${esc(d.a)}</div>
         <div>
@@ -788,7 +798,9 @@ async function refresh() {
   try {
     const stops = await ensureStops(st);
     const visible = getVisibleStops(st, stops);
-    const results = await Promise.all(visible.map(item => fetchStop(item.stop)));
+    const results = await Promise.all(
+      visible.map(item => fetchStop(item.stop, st, getStopDir(st, item.stop, item.origIndex)))
+    );
     if (seq !== state.refreshSeq || st.key !== state.active) return;
 
     const scrolls = {};
@@ -857,9 +869,12 @@ $("refreshBtn").addEventListener("click", refresh);
 $("grid").addEventListener("toggle", e => {
   const d = e.target;
   if (!d.matches || !d.matches("details.sched")) return;
+  const st = STATIONS.find(s => s.key === state.active);
+  const panel = d.closest(".panel");
+  const dir = panel ? panel.dataset.dir : null;
   if (d.open) {
     state.open.add(d.dataset.stop);
-    loadSchedule(d.dataset.stop);
+    loadSchedule(d.dataset.stop, st, dir);
   } else {
     state.open.delete(d.dataset.stop);
   }
