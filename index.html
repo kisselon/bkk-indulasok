@@ -186,6 +186,8 @@
   @media (max-width: 820px) {
     .grid,
     .grid.single { grid-template-columns: 1fr; }
+    .grid.swap-mobile > .panel:first-child { order: 2; }
+    .grid.swap-mobile > .panel:last-child { order: 1; }
     .clock { font-size: 1.5rem; }
     .brand h1 { font-size: 1.25rem; }
     .tab { flex: 1 1 auto; padding: 12px 10px; font-size: 1rem; }
@@ -482,11 +484,12 @@ const ENABLE_STANDBY = false;
 
 // SWAP: ha a fel/le felirat fordítva jelenne meg, állítsd true-ra.
 // onlyDir: "down" -> csak a lefelé irányt mutatja; "up" -> csak a felfelé irányt; null -> mindkettőt.
+// swapMobile: true esetén mobil nézetben felcseréli a két blokk sorrendjét (a második kerül felülre).
 // colorByEta: true esetén <=3p piros, 4-5p sárga, >5p zöld.
 const STATIONS = [
-  { key: "galantai", label: "Galántai utca", query: "Galántai utca", match: "galántai", prefix: "Galántai", exclude: ["CSF02424"], swap: true, colorByEta: true,  onlyDir: null },
-  { key: "szekacs",  label: "Székács utca",  query: "Székács utca",  match: "székács",  prefix: "Székács",  exclude: [],           swap: false, colorByEta: false, onlyDir: null },
-  { key: "marvany",  label: "Márvány utca",  query: "Márvány utca",  match: "márvány",  prefix: "Márvány",  exclude: [],           swap: false, colorByEta: false, onlyDir: "down" }
+  { key: "galantai", label: "Galántai utca", query: "Galántai utca", match: "galántai", prefix: "Galántai", exclude: ["CSF02424"], swap: false, colorByEta: true,  onlyDir: null,   swapMobile: true },
+  { key: "szekacs",  label: "Székács utca",  query: "Székács utca",  match: "székács",  prefix: "Székács",  exclude: [],           swap: false, colorByEta: false, onlyDir: "down", swapMobile: false },
+  { key: "marvany",  label: "Márvány utca",  query: "Márvány utca",  match: "márvány",  prefix: "Márvány",  exclude: [],           swap: false, colorByEta: false, onlyDir: "down", swapMobile: false }
 ];
 
 // A menetrendet kattintásra kérjük le; ha az API elutasítja a nagy kérést, kisebbet próbálunk.
@@ -796,6 +799,7 @@ async function refresh() {
 
     const grid = $("grid");
     grid.classList.toggle("single", visible.length === 1);
+    grid.classList.toggle("swap-mobile", Boolean(st.swapMobile) && visible.length === 2);
     grid.innerHTML = visible.map((item, idx) => renderPanel(st, item.stop, item.origIndex, results[idx])).join("");
 
     document.querySelectorAll("details.sched").forEach(d => {
@@ -807,7 +811,7 @@ async function refresh() {
   } catch (e) {
     if (seq !== state.refreshSeq || st.key !== state.active) return;
     const grid = $("grid");
-    grid.classList.remove("single");
+    grid.classList.remove("single", "swap-mobile");
     grid.innerHTML = `<div class="msg err" style="grid-column:1/-1">Hiba: ${esc(e.message)}</div>`;
     $("status").textContent = "Nem sikerült lekérni az adatokat";
   } finally {
@@ -834,6 +838,7 @@ function setActive(key, push = true) {
 
   const grid = $("grid");
   grid.classList.toggle("single", Boolean(st.onlyDir));
+  grid.classList.toggle("swap-mobile", Boolean(st.swapMobile) && !st.onlyDir);
   grid.innerHTML = `<div class="msg" style="grid-column:1/-1">Betöltés…</div>`;
   refresh();
 }
